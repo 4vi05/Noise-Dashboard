@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noise ad spend dashboard</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--page:#f6f7f8;--card:#fff;--ink:#191919;--ink2:#5f6368;--grid:#e7e7e7;--axis:#c2c2c2;--line:rgba(11,11,11,.1);
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--mute:#b9bec5;--good:#006c10;--bad:#b3261e;--goodbg:#e6f4e8;--badbg:#fbe9e7;--heat:37,125,224;--soft:#eef4fc}
+:root[data-theme=dark]{color-scheme:dark;--page:#0b0b0b;--card:#191919;--ink:#efefef;--ink2:#a3a3a3;--grid:#303030;--axis:#474747;--line:rgba(255,255,255,.12);
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--mute:#5b6067;--good:#53c556;--bad:#ff8a80;--goodbg:#12301a;--badbg:#3a1917;--heat:51,140,237;--soft:#16263a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px 48px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:22px 0 12px;flex-wrap:wrap}
+h1{font-size:24px;margin:0;letter-spacing:-.01em}
+h2{font-size:16px;margin:0 0 2px;line-height:1.3}
+p{margin:0}.sub{color:var(--ink2);font-size:13px}
+button,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+button:hover,select:hover{border-color:var(--axis)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.bar{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:16px}
+nav{display:flex;gap:2px;overflow-x:auto;padding:4px 2px 10px}
+nav button{border:0;background:none;color:var(--ink2);white-space:nowrap;padding:7px 12px}
+nav button[aria-selected=true]{background:var(--ink);color:var(--card);font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.filters label{display:flex;flex-direction:column;font-size:11.5px;color:var(--ink2);gap:2px}
+.filters select{padding:5px 8px;font-size:13px;max-width:150px}
+.filters select.on{border-color:var(--s1);background:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tile{background:var(--card);padding:13px 16px;min-width:0}
+.tile .l{color:var(--ink2);font-size:12.5px}.tile .v{font-size:24px;font-weight:650;letter-spacing:-.01em;margin:1px 0}
+.tile .d{font-size:12px;color:var(--ink2)}.up{color:var(--good)!important}.down{color:var(--bad)!important}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:10px;flex-wrap:wrap}
+.head>div:first-child{flex:1 1 260px;min-width:0}
+.ctl{display:flex;gap:8px;flex-wrap:wrap}.ctl label{font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:5px}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{font-family:inherit}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin-bottom:6px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 9px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+th{font-weight:600;color:var(--ink2);font-size:12px;white-space:normal;vertical-align:bottom;line-height:1.25}
+th:first-child,td:first-child{text-align:left}td:first-child{font-weight:550}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--axis);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 18px rgba(0,0,0,.16);max-width:270px;display:none}
+#tip b{display:block;margin-bottom:2px}#tip span{display:flex;justify-content:space-between;gap:16px;color:var(--ink2)}#tip span em{font-style:normal;font-weight:600;color:var(--ink)}
+.msgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.msg{border-top:3px solid var(--s1);padding-top:9px}.msg b{display:block;font-size:15px;line-height:1.3;margin-bottom:3px}
+ol.why{list-style:none;margin:0;padding:0;counter-reset:w}ol.why li{counter-increment:w;display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--grid)}
+ol.why li:last-child{border:0}ol.why li::before{content:counter(w);width:26px;height:26px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:650}
+ol.why b{display:block}
+.slide{display:grid;grid-template-columns:118px 1fr 50px 92px;gap:10px;align-items:center;padding:5px 0}.slide output{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.slide small{color:var(--ink2);text-align:right;font-size:12px}input[type=range]{width:100%;accent-color:var(--s1);margin:0}
+.check{display:grid;grid-template-columns:1fr 90px 76px;gap:12px;align-items:center;padding:11px 14px;border-radius:10px;margin-bottom:8px}
+.check.ok{background:var(--goodbg)}.check.no{background:var(--badbg)}.check .n{font-size:21px;font-weight:650}.check .t{font-size:12.5px;color:var(--ink2)}
+.check .n{text-align:right}.check .s{text-align:right;font-weight:600;white-space:nowrap}.ok .s{color:var(--good)}.no .s{color:var(--bad)}
+.note{color:var(--ink2);font-size:12.5px;margin-top:10px}.empty{padding:40px;text-align:center;color:var(--ink2)}
+hr{border:0;border-top:1px solid var(--grid);margin:12px 0}
+@media(max-width:1000px){.c8,.c7,.c6,.c5,.c4{grid-column:span 12}.tiles,.msgs{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{position:static}}
+@media(max-width:560px){.wrap{padding:0 12px 32px}.slide{grid-template-columns:92px 1fr 44px}.slide small{display:none}}
+@media print{.bar,header button{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Noise ad spend dashboard</h1><p class="sub" id="scope"></p></div>
+  <div class="ctl"><button id="reset">Clear filters</button><button id="theme">Dark mode</button></div>
+</header>
+<div class="bar"><nav id="nav" role="tablist" aria-label="Sections"></nav><div class="filters" id="filters"></div></div>
+<main id="main"></main>
+</div>
+<div id="tip" role="status"></div>
+<script src="data.js"></script>
+<script>
+"use strict";
+/* ---------- data ---------- */
+const N=window.NOISE,n=N.n;
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const DIM={channel:"Channel",product_category:"Product",objective:"Campaign goal",audience_type:"Audience",region:"Region",age_band:"Age group",promotion:"Promotion",ad_format:"Ad format"};
+const code={},lev={};for(const k in DIM){lev[k]=N.dims[k].levels;code[k]=bytes(N.dims[k].codes)}
+const day=bytes(N.day),START=Date.UTC(2026,0,1),MONTHS=["January","February","March","April","May","June"];
+const month=new Uint8Array(n),week=new Uint8Array(n);for(let i=0;i<n;i++){month[i]=new Date(START+day[i]*864e5).getUTCMonth();week[i]=Math.floor(day[i]/7)}
+const F=["spend_inr","impressions","unique_reach_row","clicks","video_views","completed_views","engagements","website_sessions","engaged_sessions","add_to_cart","attributed_orders","attributed_revenue_inr"];
+const col=F.map(f=>{const o=N.nums[f],u=new Uint32Array(bytes(o.data).buffer),r=new Float64Array(n);for(let i=0;i<n;i++)r[i]=u[i]/o.scale;return r});
+const SOCIAL=lev.channel.map(c=>!c.startsWith("Google"));
+const socialViews=new Float64Array(n);for(let i=0;i<n;i++)socialViews[i]=SOCIAL[code.channel[i]]?col[1][i]:0;
+const C=[...col,socialViews],K=C.length; // 12 = views on social channels only
+/* ---------- measures, in plain words ---------- */
+const inG=(x,d=0)=>x.toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
+const rs=x=>!isFinite(x)?"none":x===0?"₹0":x>=1e7?"₹"+inG(x/1e7,2)+" crore":x>=1e5?"₹"+inG(x/1e5,1)+" lakh":"₹"+inG(x,x<20?2:0);
+const num=x=>!isFinite(x)?"none":x>=1e7?inG(x/1e7,2)+" crore":x>=1e5?inG(x/1e5,2)+" lakh":inG(x);
+const pc=(x,d=2)=>isFinite(x)?x.toFixed(d)+"%":"does not apply";
+const tm=x=>isFinite(x)?x.toFixed(1):"none";
+const M={
+ spend:{l:"Spend",f:s=>s[0],p:rs,g:0},reach:{l:"Reach",f:s=>s[2],p:num,g:1},views:{l:"Ad views",f:s=>s[1],p:num,g:1},orders:{l:"Orders",f:s=>s[10],p:num,g:1},revenue:{l:"Revenue",f:s=>s[11],p:rs,g:1},
+ roas:{l:"Sales per ₹1 spent (ROAS)",f:s=>s[11]/s[0],p:tm,g:1},cpo:{l:"Cost per order",f:s=>s[0]/s[10],p:rs,g:-1},
+ cpr:{l:"Cost per 1,000 reached",f:s=>s[0]/s[2]*1e3,p:rs,g:-1},cpm:{l:"Cost per 1,000 views (CPM)",f:s=>s[0]/s[1]*1e3,p:rs,g:-1},freq:{l:"Views per person",f:s=>s[1]/s[2],p:x=>x.toFixed(2),g:-1},
+ ctr:{l:"Click rate (CTR)",f:s=>s[3]/s[1]*100,p:pc,g:1},cpc:{l:"Cost per click",f:s=>s[0]/s[3],p:rs,g:-1},
+ er:{l:"Engagement rate",f:s=>s[6]>0?s[6]/s[12]*100:NaN,p:pc,g:1},vcr:{l:"Videos watched to the end",f:s=>s[4]>0?s[5]/s[4]*100:NaN,p:x=>pc(x,1),g:1},
+ cpv:{l:"Cost per visit",f:s=>s[0]/s[7],p:rs,g:-1},stay:{l:"Visits that stay and engage",f:s=>s[8]/s[7]*100,p:x=>pc(x,1),g:1},
+ cart:{l:"Engaged visits that add to cart",f:s=>s[9]/s[8]*100,p:x=>pc(x,1),g:1},buy:{l:"Carts that become orders",f:s=>s[10]/s[9]*100,p:x=>pc(x,1),g:1},
+ cvr:{l:"Visits that become orders",f:s=>s[10]/s[7]*100,p:pc,g:1},aov:{l:"Average order value",f:s=>s[11]/s[10],p:rs,g:1},
+ evk:{l:"Engaged visits per 1,000 views",f:s=>s[8]/s[1]*1e3,p:x=>x.toFixed(1),g:1}};
+/* ---------- adding up ---------- */
+const st={tab:"overview",f:{},from:0,to:5,trend:"cpo",by:"channel",metric:"cpo",heatBy:"audience_type",heatM:"roas",waste:"channel",table:"channel"};
+let rows=new Uint32Array(n),cnt=0;const zero=()=>new Float64Array(K);
+function pick(){cnt=0;const fs=Object.entries(st.f).map(([k,v])=>[code[k],v]);outer:for(let i=0;i<n;i++){if(month[i]<st.from||month[i]>st.to)continue;for(const[c,v]of fs)if(c[i]!==v)continue outer;rows[cnt++]=i}}
+function total(all){const s=zero();if(all){for(let k=0;k<K;k++){let t=0;const c=C[k];for(let i=0;i<n;i++)t+=c[i];s[k]=t}}else for(let k=0;k<K;k++){let t=0;const c=C[k];for(let j=0;j<cnt;j++)t+=c[rows[j]];s[k]=t}return s}
+function group(c,size,all){const g=Array.from({length:size},zero),m=all?n:cnt;for(let j=0;j<m;j++){const i=all?j:rows[j],s=g[c[i]];for(let k=0;k<K;k++)s[k]+=C[k][i]}return g}
+const by=(k,all)=>group(code[k],lev[k].length,all).map((s,i)=>({name:lev[k][i],i,s})).filter(r=>r.s[0]>0);
+const ALL=total(true);
+/* ---------- small builders ---------- */
+const $=id=>document.getElementById(id);
+function h(tag,a,...kids){const e=document.createElement(tag);for(const k in a||{}){if(k.startsWith("on"))e.addEventListener(k.slice(2),a[k]);else if(k==="cls"){if(a[k])e.className=a[k]}else if(a[k]!=null)e.setAttribute(k,a[k])}kids.flat().forEach(c=>c!=null&&e.append(c));return e}
+function sv(tag,a,txt){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in a)if(a[k]!=null)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
+const T=(x,y,t,a={})=>sv("text",{x,y,"font-size":12.5,fill:"var(--ink2)",...a},t);
+const tipEl=$("tip");
+function tip(node,title,lines){const show=ev=>{tipEl.replaceChildren(h("b",{},title),...lines.map(([a,b])=>h("span",{},a,h("em",{},b))));tipEl.style.display="block";const r=tipEl.getBoundingClientRect(),q=node.getBoundingClientRect();const x=ev.clientX||q.right,y=ev.clientY||q.top;tipEl.style.left=Math.max(8,Math.min(innerWidth-r.width-8,x+14))+"px";tipEl.style.top=Math.max(8,Math.min(innerHeight-r.height-8,y+14))+"px"};
+ const hide=()=>tipEl.style.display="none";node.addEventListener("pointermove",show);node.addEventListener("pointerleave",hide);node.addEventListener("focus",show);node.addEventListener("blur",hide);node.setAttribute("tabindex","0");node.setAttribute("aria-label",title+": "+lines.map(l=>l.join(" ")).join(", "));return node}
+const card=(c,title,sub,...body)=>h("section",{cls:"card "+c},h("div",{cls:"head"},h("div",{},h("h2",{},title),sub?h("p",{cls:"sub"},sub):null),body[0]&&body[0].ctl?body.shift().ctl:null),...body);
+function sel(label,opts,val,fn){const s=h("select",{"aria-label":label,onchange:e=>fn(e.target.value)},Object.entries(opts).map(([v,l])=>{const o=h("option",{value:v},l);if(v===String(val))o.selected=true;return o}));return h("label",{},label,s)}
+const mOpts=ks=>Object.fromEntries(ks.map(k=>[k,M[k].l]));
+const legend=items=>h("div",{cls:"legend"},items.map(([c,l])=>h("span",{},h("i",{style:"background:"+c}),l)));
+const width=frac=>Math.max(300,Math.min(1280,$("main").clientWidth)*(innerWidth<=1000?1:frac)-(innerWidth<=1000?34:46));
+const nice=m=>{const p=10**Math.floor(Math.log10(m||1)),r=m/p;return(r<=1?1:r<=2?2:r<=2.5?2.5:r<=5?5:10)*p};
+const roundR=(x,y,w,hh)=>{const r=Math.min(4,w);return`M${x},${y}h${Math.max(0,w-r)}q${r},0 ${r},${r}v${hh-2*r}q0,${r} ${-r},${r}h${-Math.max(0,w-r)}z`};
+/* bars across, sorted, with an average line */
+function hbars(items,w,{p,ref,refLabel,lab=132,hi}){const bh=20,gap=13,y0=ref!=null?24:4,H=y0+items.length*(bh+gap),mx=Math.max(...items.map(d=>isFinite(d.v)?d.v:0),ref||0),R=92,x=v=>lab+v/mx*(w-lab-R);
+ const s=sv("svg",{viewBox:`0 0 ${w} ${H}`,role:"group"});
+ items.forEach((d,i)=>{const y=y0+i*(bh+gap);s.append(T(lab-10,y+14.5,d.name,{"text-anchor":"end",fill:"var(--ink)"}));
+  if(!isFinite(d.v)){s.append(T(lab,y+14.5,"does not apply"));return}
+  const b=sv("path",{d:roundR(lab,y,Math.max(2,x(d.v)-lab),bh),fill:!hi||hi(d)?"var(--s1)":"var(--mute)"});s.append(tip(b,d.name,d.tip||[[d.label||"Value",p(d.v)]]),T(x(d.v)+7,y+14.5,p(d.v),{fill:"var(--ink)","font-weight":600,stroke:"var(--card)","stroke-width":5,"paint-order":"stroke"}))});
+ if(ref!=null){s.prepend(sv("line",{x1:x(ref),x2:x(ref),y1:17,y2:H-6,stroke:"var(--ink2)","stroke-width":1.5,"stroke-dasharray":"6 4","pointer-events":"none"}),T(x(ref),11,refLabel,{"text-anchor":x(ref)>w-120?"end":x(ref)<lab+60?"start":"middle","font-size":12}))}return s}
+/* weekly line */
+function line(pts,w,m){const H=230,L=64,R=14,y0=12,B=26,vs=pts.map(d=>d.v).filter(isFinite),mx=nice(Math.max(...vs)*1.02),x=i=>L+i/(Math.max(1,pts.length-1))*(w-L-R),y=v=>y0+(1-v/mx)*(H-y0-B),s=sv("svg",{viewBox:`0 0 ${w} ${H}`,role:"group"});
+ for(let t=0;t<=4;t++){const v=mx*t/4;s.append(sv("line",{x1:L,x2:w-R,y1:y(v),y2:y(v),stroke:t?"var(--grid)":"var(--axis)"}),T(L-8,y(v)+4,m.p(v),{"text-anchor":"end","font-size":11.5}))}
+ const every=Math.ceil(pts.length/8);pts.forEach((d,i)=>{if(i%every===0)s.append(T(x(i),H-6,d.name,{"text-anchor":i?"middle":"start","font-size":11.5}))});
+ s.append(sv("path",{d:pts.map((d,i)=>(i?"L":"M")+x(i)+","+y(d.v)).join(""),fill:"none",stroke:"var(--s1)","stroke-width":2,"stroke-linejoin":"round"}));
+ pts.forEach((d,i)=>{const bw=(w-L-R)/pts.length,g=sv("g",{}),dot=sv("circle",{cx:x(i),cy:y(d.v),r:4,fill:"var(--s1)",stroke:"var(--card)","stroke-width":2,opacity:0});const hit=sv("rect",{x:x(i)-bw/2,y:y0,width:bw,height:H-y0-B,fill:"transparent"});g.append(dot,hit);hit.addEventListener("pointerenter",()=>dot.setAttribute("opacity",1));hit.addEventListener("pointerleave",()=>dot.setAttribute("opacity",0));tip(hit,"Week of "+d.name,[[m.l,m.p(d.v)],["Spend",rs(d.s[0])],["Orders",num(d.s[10])]]);s.append(g)});return s}
+/* grouped bars: three shares per channel */
+function shares(rs_,tot,w){const ser=[["Spend",0,"var(--s1)"],["Reach",2,"var(--s3)"],["Orders",10,"var(--s2)"]],H=270,L=40,y0=18,B=26,mx=nice(Math.max(...rs_.flatMap(r=>ser.map(q=>r.s[q[1]]/tot[q[1]]*100)))),bw=(w-L)/rs_.length,b=Math.min(24,(bw-18)/3),y=v=>y0+(1-v/mx)*(H-y0-B),s=sv("svg",{viewBox:`0 0 ${w} ${H}`,role:"group"});
+ for(let t=0;t<=4;t++){const v=mx*t/4;s.append(sv("line",{x1:L,x2:w,y1:y(v),y2:y(v),stroke:t?"var(--grid)":"var(--axis)"}),T(L-6,y(v)+4,Math.round(v*10)/10+"%",{"text-anchor":"end","font-size":11.5}))}
+ rs_.forEach((r,i)=>{const cx=L+bw*(i+.5);s.append(T(cx,H-7,r.name,{"text-anchor":"middle",fill:"var(--ink)","font-size":w<520?10:12.5}));ser.forEach(([l,k,c],j)=>{const v=r.s[k]/tot[k]*100,X=cx-(3*b+4)/2+j*(b+2),Y=y(v),hh=Math.max(1,y(0)-Y),q=Math.min(4,hh);const e=sv("path",{d:`M${X},${y(0)}v${-(hh-q)}q0,${-q} ${q},${-q}h${b-2*q}q${q},0 ${q},${q}v${hh-q}z`,fill:c});s.append(tip(e,r.name,ser.map(z=>["Share of "+z[0].toLowerCase(),pc(r.s[z[1]]/tot[z[1]]*100,1)])));if(b>=18)s.append(T(X+b/2,Y-5,Math.round(v),{"text-anchor":"middle","font-size":11,fill:"var(--ink)"}))})});return s}
+/* scatter with names beside dots */
+function scatter(items,w,mx_,my,H=330){const L=62,B=44,y0=14,R=24,X=nice(Math.max(...items.map(d=>d.x))*1.05),Y=nice(Math.max(...items.map(d=>d.y))*1.05),x=v=>L+v/X*(w-L-R),y=v=>y0+(1-v/Y)*(H-y0-B),s=sv("svg",{viewBox:`0 0 ${w} ${H}`,role:"group"});
+ for(let t=0;t<=4;t++){s.append(sv("line",{x1:L,x2:w-R,y1:y(Y*t/4),y2:y(Y*t/4),stroke:t?"var(--grid)":"var(--axis)"}),T(L-8,y(Y*t/4)+4,my.p(Y*t/4),{"text-anchor":"end","font-size":11.5}),T(x(X*t/4),H-B+18,mx_.p(X*t/4),{"text-anchor":"middle","font-size":11.5}))}
+ s.append(T((L+w-R)/2,H-6,mx_.l,{"text-anchor":"middle"}));const placed=[];
+ items.slice().sort((a,b)=>b.s[0]-a.s[0]).forEach(d=>{const r=7+Math.sqrt(d.s[0]/Math.max(...items.map(q=>q.s[0])))*13,cx=x(d.x),cy=y(d.y);const c=sv("circle",{cx,cy,r,fill:"var(--s1)","fill-opacity":.75,stroke:"var(--card)","stroke-width":2});s.append(tip(c,d.name,[[mx_.l,mx_.p(d.x)],[my.l,my.p(d.y)],["Spend",rs(d.s[0])]]));
+  const tw=d.name.length*7,tries=[[cx+r+6,cy+4,"start"],[cx-r-6,cy+4,"end"],[cx,cy-r-7,"middle"],[cx,cy+r+15,"middle"],[cx+r+6,cy-r-4,"start"],[cx+r+6,cy+r+12,"start"],[cx-r-6,cy-r-4,"end"],[cx-r-6,cy+r+12,"end"]];
+  const box=([a,b_,k])=>{const l=k==="start"?a:k==="end"?a-tw:a-tw/2;return[l,b_-12,l+tw,b_+3]};const bad=q=>q[0]<L||q[2]>w||q[1]<0||placed.some(o=>q[0]<o[2]&&q[2]>o[0]&&q[1]<o[3]&&q[3]>o[1])||items.some(o=>{const ox=x(o.x),oy=y(o.y);return o!==d&&ox>q[0]-9&&ox<q[2]+9&&oy>q[1]-9&&oy<q[3]+9});
+  const t=tries.find(q=>!bad(box(q)))||tries[0];placed.push(box(t));s.append(T(t[0],t[1],d.name,{"text-anchor":t[2],fill:"var(--ink)"}))});return s}
+function table(head,body,heat){const t=h("table",{},h("thead",{},h("tr",{},head.map(x=>h("th",{scope:"col"},x)))));const tb=h("tbody");body.forEach(r=>tb.append(h("tr",{},r.map((c,j)=>{const o=c&&typeof c==="object";return h(j?"td":"td",{style:o&&c.bg!=null?`background:rgba(var(--heat),${c.bg})`:null,cls:o?c.cls:null},o?c.t:c)}))));t.append(tb);return h("div",{cls:"scroll"},t)}
+/* shade = better, per column */
+function shaded(rs_,ms){const rng=ms.map(k=>{const v=rs_.map(r=>M[k].f(r.s)).filter(isFinite);return[Math.min(...v),Math.max(...v)]});return table([ "",...ms.map(k=>M[k].l)],rs_.map(r=>[r.name,...ms.map((k,j)=>{const v=M[k].f(r.s),[a,b]=rng[j];let q=isFinite(v)&&b>a&&M[k].g&&(b-a)/b>.03?(v-a)/(b-a):null;if(q!=null&&M[k].g<0)q=1-q;return{t:M[k].p(v),bg:q==null?null:(.04+q*.3).toFixed(2)}})]))}
+const best=(rs_,k,worst)=>{const a=rs_.filter(r=>isFinite(M[k].f(r.s))).sort((p,q)=>(M[k].f(q.s)-M[k].f(p.s))*(M[k].g||1));return worst?a[a.length-1]:a[0]};
+const sorted=(rs_,k)=>rs_.map(r=>({...r,v:M[k].f(r.s),label:M[k].l,tip:[[M[k].l,M[k].p(M[k].f(r.s))],["Spend",rs(r.s[0])],["Orders",num(r.s[10])],["ROAS",tm(M.roas.f(r.s))]]})).sort((a,b)=>(isFinite(b.v)?b.v:-1)-(isFinite(a.v)?a.v:-1));
+const claim=(a,b)=>filtered()?b:a;
+const filtered=()=>Object.keys(st.f).length||st.from!==0||st.to!==5;
+/* ---------- pages ---------- */
+const P={};
+P.overview=g=>{const s=total(),ch=by("channel");
+ const keys=["spend","revenue","roas","cpo","reach","cpr","freq","cpm","orders","ctr","cpc","cvr"];
+ const tiles=h("div",{cls:"tiles c12"},keys.map(k=>{const m=M[k],v=m.f(s),b=m.f(ALL);let d;if(!filtered())d=h("div",{cls:"d"},{spend:"1 January to 29 June 2026",revenue:"Credited to ads",roas:"Target: keep at least this",cpo:"Average across all ads",reach:"Added up, so some people repeat",cpr:"People, counted per ad",freq:"How often each person sees an ad",cpm:"Price of showing ads",orders:"Target: keep at least 95%",ctr:"Views that get a click",cpc:"Price of one click",cvr:"After reaching the website"}[k]);
+  else if(["spend","revenue","reach","orders"].includes(k))d=h("div",{cls:"d"},pc(v/b*100,1)+" of all ads");else{const x=(v/b-1)*100,good=x*m.g>0;d=h("div",{cls:"d "+(Math.abs(x)<1?"":good?"up":"down")},Math.abs(x)<1?"Same as all ads":`${x>0?"▲":"▼"} ${Math.abs(x).toFixed(0)}% ${x>0?"above":"below"} all ads, ${good?"better":"worse"}`)}
+  return h("div",{cls:"tile"},h("div",{cls:"l"},m.l),h("div",{cls:"v"},m.p(v)),d)}));
+ g.append(tiles);
+ const go=t=>()=>{st.tab=t;draw()};
+ g.append(h("section",{cls:"card c12"},h("h2",{},"The story in four points"),h("p",{cls:"sub",style:"margin-bottom:12px"},"Based on all 60,000 ads, whatever filters are on."),h("div",{cls:"msgs"},[["YouTube and Display cause 90% of the overspend","They take 36% of the budget and bring 15% of orders.","waste","See where money is wasted"],["Every channel splits its money the same way","About 40% goes to awareness everywhere, even on Search, the costliest place to buy reach.","waste","See the 5 Whys"],["A 20% cut misses the targets","If money only moves between channels, reach falls to 86% at best.","planner","Try it in the planner"],["A 10% cut can work","It keeps 101% of reach and 98% of orders, and lifts ROAS to 17.1.","planner","See the plan"]].map(([a,b,t,l])=>h("div",{cls:"msg"},h("b",{},a),h("p",{cls:"sub"},b),h("button",{style:"margin-top:8px",onclick:go(t)},l))))));
+ const w=width(7/12);g.append(card("c7","Where the money goes, and what it brings back","Each channel's share of spend, reach and orders, in %",legend([["var(--s1)","Spend"],["var(--s3)","Reach"],["var(--s2)","Orders"]]),shares(ch.slice().sort((a,b)=>b.s[0]-a.s[0]),s,w)));
+ const wk=group(week,26).map((q,i)=>({s:q,v:M[st.trend].f(q),name:new Date(START+i*7*864e5).toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"})})).filter(d=>d.s[0]>0&&isFinite(d.v));
+ g.append(card("c5",M[st.trend].l+", week by week","The last week is cut short by the end of the data",{ctl:h("div",{cls:"ctl"},sel("Show",mOpts(["cpo","roas","cpr","cpm","ctr","cpc","cvr","spend","orders","reach"]),st.trend,v=>{st.trend=v;draw()}))},line(wk,width(5/12),M[st.trend])));
+ const bo=best(ch,"cpo"),wo=best(ch,"cpo",1);if(ch.length>1)g.append(card("c12",`${bo.name} gets orders for the least (${rs(M.cpo.f(bo.s))}), ${wo.name} for the most (${rs(M.cpo.f(wo.s))})`,"Darker cells are better within each column",shaded(ch,["spend","cpr","cpm","freq","ctr","cpc","cvr","cpo","roas"])));
+};
+P.channels=g=>{const s=total(),r=by(st.by),k=st.metric,m=M[k],ch=by("channel"),b=best(r,k);
+ g.append(card("c6",m.g?`${b.name} does best on this measure`:m.l+" by "+DIM[st.by].toLowerCase(),m.l+(m.g<0?". Lower is better.":m.g>0?". Higher is better.":""),{ctl:h("div",{cls:"ctl"},sel("Compare",DIM,st.by,v=>{st.by=v;draw()}),sel("Measure",mOpts(Object.keys(M)),k,v=>{st.metric=v;draw()}))},hbars(sorted(r,k),width(.5),{p:m.p,ref:["spend","reach","views","orders","revenue"].includes(k)||!isFinite(m.f(s))?null:m.f(s),refLabel:"Average "+m.p(m.f(s)),hi:m.g?d=>d.name===b.name:null})));
+ g.append(card("c6",claim("Cheap reach and cheap orders come from different channels","Cost of reach against cost of orders"),"Lower left is best. Bigger dots mean more spend.",scatter(ch.map(d=>({...d,x:M.cpr.f(d.s),y:M.cpo.f(d.s)})),width(.5),M.cpr,M.cpo),h("p",{cls:"note"},"Up and down: cost per order.")));
+ const so=Array.from(rows.subarray(0,cnt)).sort((p,q)=>C[0][p]-C[0][q]),fi=Array.from({length:5},zero);so.forEach((i,j)=>{const t=fi[Math.min(4,Math.floor(j/cnt*5))];for(let z=0;z<K;z++)t[z]+=C[z][i]});const fr=fi.map((q,i)=>({name:["Smallest ads","Small","Medium","Large","Largest ads"][i],s:q})).filter(r=>r.s[0]>0);
+ if(cnt>=50){g.append(card("c6",claim("The largest ads pay more for each person reached","Cost per 1,000 reached by ad size"),"Cost per 1,000 reached. Ads sorted by spend into five equal groups.",hbars(fr.map(d=>({...d,v:M.cpr.f(d.s),label:M.cpr.l})),width(.5),{p:rs,hi:d=>d.name==="Largest ads"})));
+ g.append(card("c6",claim("The price of a view stays flat, so repeat views are the reason","What changes as ads get bigger"),"The same five groups",shaded(fr,["cpm","freq","cpr","cpo","roas"]),h("p",{cls:"note"},"Views per person is the same as frequency: how often each person sees an ad.")))}
+ const L=lev[st.heatBy],cc=code.channel,hc=code[st.heatBy],cells=Array.from({length:6*L.length},zero);for(let j=0;j<cnt;j++){const i=rows[j],q=cells[cc[i]*L.length+hc[i]];for(let z=0;z<K;z++)q[z]+=C[z][i]}
+ const hm=M[st.heatM],vals=cells.filter(q=>q[0]>0).map(hm.f).filter(isFinite),lo=Math.min(...vals),hi=Math.max(...vals);const cell=q=>{if(!(q[0]>0))return"no ads";const v=hm.f(q);if(!isFinite(v))return hm.p(v);let z=hi>lo?(Math.log(v)-Math.log(lo))/(Math.log(hi)-Math.log(lo)):0;if(hm.g<0)z=1-z;return{t:hm.p(v),bg:(.04+z*.42).toFixed(2)}};
+ g.append(card("c12",hm.l+" by channel and "+DIM[st.heatBy].toLowerCase(),"Darker is better",{ctl:h("div",{cls:"ctl"},sel("Split by",Object.fromEntries(Object.entries(DIM).filter(([x])=>x!=="channel"&&x!=="ad_format")),st.heatBy,v=>{st.heatBy=v;draw()}),sel("Measure",mOpts(["roas","cpo","cpr","cpm","ctr","cpc","cvr","stay"]),st.heatM,v=>{st.heatM=v;draw()}))},table(["",...L],lev.channel.map((c,i)=>[c,...L.map((_,j)=>cell(cells[i*L.length+j]))]).filter(r=>r.slice(1).some(x=>x!=="no ads")))));
+};
+P.content=g=>{const r=by("ad_format"),soc=r.filter(d=>d.s[6]>0);
+ if(soc.length>1){const a=best(soc,"er"),tie=soc.filter(d=>M.er.f(d.s)>M.er.f(a.s)*.99);g.append(card("c6",tie.length>1?tie.map(d=>d.name).join(" and ")+" ads get the most likes, comments and shares":`${a.name} ads get the most likes, comments and shares`,"Engagement rate: likes, comments and shares for every 100 views",hbars(sorted(soc,"er"),width(.5),{p:M.er.p,hi:d=>tie.some(q=>q.name===d.name),lab:118})));
+ const er=new Float64Array(n);for(let j=0;j<cnt;j++){const i=rows[j];er[i]=C[6][i]/C[1][i]}const hv=[];lev.channel.forEach((c,x)=>{if(!SOCIAL[x])return;const ix=[];for(let j=0;j<cnt;j++)if(code.channel[rows[j]]===x)ix.push(rows[j]);if(ix.length<50)return;const v=ix.map(i=>er[i]).sort((p,q)=>p-q),md=v[Math.floor(v.length/2)],hiS=zero(),loS=zero();ix.forEach(i=>{const t=er[i]>md?hiS:loS;for(let z=0;z<K;z++)t[z]+=C[z][i]});[[hiS,"more liked"],[loS,"less liked"]].forEach(([q,l])=>hv.push({name:c+", "+l,s:q,top:l==="more liked",v:M.evk.f(q),tip:[["Engaged visits per 1,000 views",M.evk.p(M.evk.f(q))],["Engagement rate",M.er.p(M.er.f(q))],["Cost per order",rs(M.cpo.f(q))]]}))});
+ g.append(card("c6",claim("Inside a channel, more engagement brings no extra visits","Engagement against useful visits"),"Each channel's ads split in half by engagement rate. Bars show engaged visits per 1,000 views.",hbars(hv,width(.5),{p:M.evk.p,hi:d=>d.top,lab:158}),h("p",{cls:"note"},"Instagram is high on both likes and visits, and YouTube is low on both. That gap comes from the channel. Inside each channel, the two halves match.")))}
+ g.append(card("c12","Every ad format, side by side","Darker cells are better within each column. Search and Display ads can't be liked or shared, so engagement does not apply.",shaded(r.slice().sort((a,b)=>b.s[0]-a.s[0]),["spend","er","vcr","ctr","cpc","evk","cvr","cpo","roas"]),h("p",{cls:"note"},"About 36% of videos are watched to the end in every video format, so that measure can't separate good formats from weak ones.")));
+};
+P.funnel=g=>{const s=total(),ch=by("channel"),steps=[["Ad views",1],["Clicks",3],["Website visits",7],["Engaged visits",8],["Added to cart",9],["Orders",10]];
+ const w=width(7/12),H=steps.length*46+6,svg=sv("svg",{viewBox:`0 0 ${w} ${H}`,role:"group"}),lab=118,maxL=Math.log10(s[1]),R=170;
+ steps.forEach(([l,k],i)=>{const y=4+i*46,v=s[k],bw=Math.max(3,Math.log10(Math.max(1,v))/maxL*(w-lab-R)),keep=i?v/s[steps[i-1][1]]*100:null;svg.append(T(lab-10,y+16,l,{"text-anchor":"end",fill:"var(--ink)"}),tip(sv("path",{d:roundR(lab,y,bw,24),fill:"var(--s1)"}),l,[["Count",num(v)],...(i?[["Kept from the step before",pc(keep,keep<5?2:1)]]:[]),["Cost for each one",rs(s[0]/v)]]),T(lab+bw+8,y+16.5,num(v),{fill:"var(--ink)","font-weight":600}));if(i)svg.append(T(lab+4,y-7,pc(keep,keep<5?2:1)+" carry on",{"font-size":11.5}))});
+ g.append(card("c7",claim("Few views become clicks, then most visitors leave before the cart","From seeing an ad to buying"),"From seeing an ad to buying. Bar lengths are squeezed so small steps stay visible, so read the numbers.",svg));
+ g.append(card("c5","What each step costs","Spend divided by the number of people at that step",table(["","Count","Cost for each"],steps.map(([l,k])=>[l,num(s[k]),s[0]/s[k]<1?"₹"+(s[0]/s[k]).toFixed(3):rs(s[0]/s[k])])),h("p",{cls:"note"},"These are totals, so treat them as a guide. The data does not follow single customers.")));
+ if(ch.length)g.append(card("c12",claim("Channels differ in who clicks and who stays. Once in the cart, buyers act the same.","Each step, by channel"),"Darker cells are better within each column. No shading means the channels are about equal.",shaded(ch,["ctr","stay","cart","buy","cvr","cpv","cpo"])));
+ const au=by("audience_type");if(au.length>1)g.append(card("c12",claim("Past visitors are more likely to carry on at almost every step","Each step, by audience"),"",shaded(au,["ctr","stay","cart","buy","cvr","cpv","cpo"])));
+};
+P.people=g=>{const s=total(),pr=by("product_category"),au=by("audience_type");
+ if(au.length>1){const a=au.find(d=>d.name==="Past visitors"),b=au.find(d=>d.name==="New people");g.append(card("c12",`Past visitors return ${tm(M.roas.f(a.s))} per ₹1 spent, new people ${tm(M.roas.f(b.s))}`,claim("But past visitors cost more to reach, and there are only so many of them","By audience"),shaded(au,["spend","reach","cpr","freq","ctr","cvr","cpo","roas"])))}
+ if(pr.length){g.append(card("c6",claim("Smart rings look strongest on ROAS","ROAS by product"),"Sales per ₹1 spent",hbars(sorted(pr,"roas"),width(.5),{p:tm,ref:M.roas.f(s),refLabel:"Average "+tm(M.roas.f(s)),hi:d=>d.name==="Smart ring"})));
+ g.append(card("c6",claim("But every product costs about the same to sell","Cost per order by product"),claim("Cost per order. The ROAS gap comes from price.","Cost per order"),hbars(sorted(pr,"cpo"),width(.5),{p:rs,ref:M.cpo.f(s),refLabel:"Average "+rs(M.cpo.f(s)),hi:()=>false}),h("p",{cls:"note"},"Average order value: "+pr.map(d=>`${d.name} ${rs(M.aov.f(d.s))}`).join(", ")+".")))}
+ const ag=by("age_band"),re=by("region");g.append(card("c6",claim("Age makes little difference","ROAS by age group"),"Sales per ₹1 spent",hbars(ag.map(d=>({...d,v:M.roas.f(d.s),label:"ROAS"})),width(.5),{p:tm,ref:M.roas.f(s),refLabel:"Average "+tm(M.roas.f(s)),hi:()=>false})));
+ g.append(card("c6",claim("Region makes little difference","ROAS by region"),"Sales per ₹1 spent",hbars(re.map(d=>({...d,v:M.roas.f(d.s),label:"ROAS"})),width(.5),{p:tm,ref:M.roas.f(s),refLabel:"Average "+tm(M.roas.f(s)),hi:()=>false})));
+ const pm=by("promotion");if(pm.length>1)g.append(card("c12",claim("Promotion days turn more visits into orders, but ads cost more and prices are lower","Promotion days against regular days"),"Promotions ran only in the last days of each month, so timing may explain part of this",shaded(pm,["spend","cpm","cpr","cpc","cvr","aov","cpo","roas"])));
+};
+function over(r,avg){return r.map(d=>({...d,o:Math.max(0,d.s[0]-avg*d.s[10])})).sort((a,b)=>b.o-a.o)}
+P.waste=g=>{const s=total(),avg=M.cpo.f(s),o=over(by(st.waste),avg),t=o.reduce((a,d)=>a+d.o,0);
+ if(t>0){const w=width(7/12),H=330,L=44,R=14,y0=26,B=52,items=o.slice(0,11),bw=(w-L-R)/items.length,b=Math.min(24,bw*.6),y=v=>y0+(1-v/100)*(H-y0-B),svg=sv("svg",{viewBox:`0 0 ${w} ${H}`,role:"group"});for(let i=0;i<=5;i++)svg.append(sv("line",{x1:L,x2:w-R,y1:y(i*20),y2:y(i*20),stroke:i?"var(--grid)":"var(--axis)"}),T(L-7,y(i*20)+4,i*20+"%",{"text-anchor":"end","font-size":11.5}));
+  let run=0;const pts=[];items.forEach((d,i)=>{const v=d.o/t*100;const cx=L+bw*(i+.5),hh=Math.max(0,y(0)-y(v)),q=Math.min(4,hh),before=run;run+=v;pts.push([cx,y(run),run]);const e=sv("path",{d:`M${cx-b/2},${y(0)}v${-(hh-q)}q0,${-q} ${q},${-q}h${b-2*q}q${q},0 ${q},${q}v${hh-q}z`,fill:before<80&&v>1?"var(--s1)":"var(--mute)"});svg.append(e,tip(sv("rect",{x:cx-bw/2,y:y0,width:bw,height:H-y0-B,fill:"transparent"}),d.name,[["Overspend",rs(d.o)],["Share of overspend",pc(v,1)],["Running total",pc(run,1)],["Cost per order",rs(M.cpo.f(d.s))]]));const ws=d.name.split(" ");const lines=ws.length>1&&bw<110?[ws[0],ws.slice(1).join(" ")]:[d.name];lines.forEach((z,j)=>svg.append(T(cx,H-B+18+j*14,z,{"text-anchor":"middle","font-size":bw<62?10:12,fill:"var(--ink)"})))});
+  svg.append(sv("path",{d:pts.map((p,i)=>(i?"L":"M")+p[0]+","+p[1]).join(""),fill:"none",stroke:"var(--s2)","stroke-width":2,"pointer-events":"none"}));pts.forEach((p,i)=>{svg.append(sv("circle",{cx:p[0],cy:p[1],r:4.5,fill:"var(--s2)",stroke:"var(--card)","stroke-width":2,"pointer-events":"none"}));if(i<3)svg.append(T(p[0]-(i?0:9),p[1]-10,pc(p[2],0),{"text-anchor":i?"middle":"end","font-weight":600,fill:"var(--ink)","pointer-events":"none"}))});
+  const two=o[1]?(o[0].o+o[1].o)/t*100:100;g.append(card("c7",o[1]&&o[1].o>0?`${o[0].name} and ${o[1].name} cause ${two.toFixed(0)}% of the overspend`:`${o[0].name} causes all of the overspend`,`Overspend is money spent above the average cost per order (${rs(avg)}). Total: ${rs(t)}.`,{ctl:h("div",{cls:"ctl"},sel("Look by",Object.fromEntries(["channel","ad_format","product_category","objective","audience_type"].map(k=>[k,DIM[k]])),st.waste,v=>{st.waste=v;draw()}))},legend([["var(--s1)","Biggest causes"],["var(--s2)","Running total"]]),svg))}
+ else g.append(card("c7","No overspend to show here","With these filters there is only one group, so nothing sits above the average. Clear a filter to compare."));
+ const ch=by("channel",true),yt=ch.find(d=>d.name==="YouTube").s;
+ g.append(card("c5","5 Whys: why does YouTube waste money?","Based on all 60,000 ads",h("ol",{cls:"why"},[["Why is ROAS low?",`Each order costs ${rs(M.cpo.f(yt))}, against ${rs(M.cpo.f(ALL))} on average.`],["Why do orders cost so much?",`Each click costs ${rs(M.cpc.f(yt))}, against ${rs(M.cpc.f(ALL))}. Fewer of those visits become orders too.`],["Why are clicks costly?",`Views cost more (${rs(M.cpm.f(yt))} per 1,000, against ${rs(M.cpm.f(ALL))}) and only ${pc(M.ctr.f(yt))} get a click.`],["Why so few clicks?","People likely go there to watch, not to shop. This is reasoning. The data can't prove it."],["Why does it still get 24% of spend?","Budgets don't seem matched to what each channel does well. That is the likely root cause."]].map(([a,b])=>h("li",{},h("div",{},h("b",{},a),b))))));
+ const go=lev.objective,cc=Array.from({length:6},()=>new Float64Array(3));for(let i=0;i<n;i++)cc[code.channel[i]][code.objective[i]]+=col[0][i];
+ const w=width(7/12),cl=["var(--s1)","var(--s2)","var(--s3)"],svg=sv("svg",{viewBox:`0 0 ${w} ${6*38}`,role:"group"});cc.forEach((v,i)=>{const sum=v.reduce((a,b)=>a+b),y=i*38+4;let x=118;svg.append(T(108,y+18,lev.channel[i],{"text-anchor":"end",fill:"var(--ink)"}));v.forEach((q,j)=>{const ww=q/sum*(w-120)-2;svg.append(tip(sv("rect",{x,y,width:ww,height:26,rx:4,fill:cl[j]}),lev.channel[i],go.map((z,m)=>[z,pc(v[m]/sum*100,1)])),T(x+8,y+17.5,Math.round(q/sum*100)+"%",{fill:"#fff","font-weight":600,"pointer-events":"none"}));x+=ww+2})});
+ g.append(card("c7","Every channel splits its money almost the same way","Share of each channel's spend by campaign goal, all ads",legend(go.map((z,j)=>[cl[j],z])),svg));
+ const ob=by("objective",true),a=ob.find(d=>d.name==="Awareness").s,sa=ob.find(d=>d.name==="Sales").s;
+ g.append(card("c5","Awareness ads don't buy cheaper reach","All ads, by campaign goal",shaded(ob,["cpr","cpo","roas"]),h("p",{cls:"note"},`Reaching 1,000 people costs ${rs(M.cpr.f(a))} with an awareness ad and ${rs(M.cpr.f(sa))} with a sales ad, but the sales ad's orders cost about half as much.`)));
+};
+/* planner */
+const base=by("channel",true),PRE={"Today":[0,null],"20% cut, same split":[20,null],"20% cut, best split":[20,[13,40,32,5,5,5]],"10% cut, new split":[10,[25,35,23,7,5,5]],"Awareness first":[10,[25,35,10,15,10,5]]};
+const nowShare=base.map(d=>d.s[0]/ALL[0]*100);const plan={cut:10,sh:[25,35,23,7,5,5],shift:0,loss:0,name:"10% cut, new split"};
+const cg=Array.from({length:18},zero);for(let i=0;i<n;i++){const q=cg[code.channel[i]*3+code.objective[i]];for(const k of[0,2,10,11])q[k]+=C[k][i]}
+function simulate(){const B=ALL[0]*(1-plan.cut/100);let R=0,O=0,V=0;plan.sh.forEach((p,c)=>{const x=B*p/100,e=x>base[c].s[0]*1.000001?1-plan.loss/100:1;lev.objective.forEach((o,j)=>{const q=cg[c*3+j];let w=q[0]/base[c].s[0];if(o==="Awareness")w-=plan.shift/100;if(o==="Sales")w+=plan.shift/100;const y=x*w*e/q[0];R+=q[2]*y;O+=q[10]*y;V+=q[11]*y})});return{B,r:R/ALL[2]*100,o:O/ALL[10]*100,v:V/B,sum:plan.sh.reduce((a,b)=>a+b)}}
+P.planner=g=>{const left=h("section",{cls:"card c6"}),right=h("section",{cls:"card c6"}),tab=h("section",{cls:"card c12"});g.append(left,right,tab);
+ const paint=()=>{const z=simulate(),okSum=Math.abs(z.sum-100)<.06,t0=1e-6;const checks=[["Reach kept",pc(z.r,1),"Target: 100% or more",z.r>=100-t0],["Orders kept",pc(z.o,1),"Target: 95% or more",z.o>=95-t0],["Sales per ₹1 spent (ROAS)",z.v.toFixed(1),"Target: 15.7 or more",z.v>=M.roas.f(ALL)-t0],["Each channel gets 5% to 40%",plan.sh.every(p=>p>=5-.01&&p<=40.01)?"Yes":"No","Management's rule",plan.sh.every(p=>p>=5-.01&&p<=40.01)],["Budget cut",plan.cut+"%","Management asked for 20%",plan.cut>=20]];
+  const pw=width(.5),pm=Math.max(...base.map((d,i)=>Math.max(d.s[0],z.B*plan.sh[i]/100))),ps=sv("svg",{viewBox:`0 0 ${pw} ${6*36}`,role:"group"});base.forEach((d,i)=>{const a=d.s[0],b=z.B*plan.sh[i]/100,X=v=>v/pm*(pw-118-84),y=i*36+3;ps.append(T(108,y+18,d.name,{"text-anchor":"end",fill:"var(--ink)"}));[[a,"var(--mute)","Today"],[b,"var(--s1)","Plan"]].forEach(([v,c,l],j)=>{ps.append(tip(sv("path",{d:roundR(118,y+j*14,Math.max(2,X(v)),12),fill:c}),d.name,[["Today",rs(a)],["Plan",rs(b)]]));ps.append(T(118+X(v)+6,y+j*14+10,rs(v),{"font-size":11,fill:"var(--ink)"}))})});
+  right.replaceChildren(h("h2",{},okSum?(checks.slice(0,4).every(c=>c[3])?(plan.cut>=20?"This plan meets every target":"This plan meets every target except the 20% cut"):"This plan misses a target"):"Shares need to add up to 100%"),h("p",{cls:"sub",style:"margin-bottom:12px"},`Budget: ${rs(z.B)}. Saving: ${rs(ALL[0]-z.B)}.`),...(okSum?checks.map(([a,b,c,k])=>h("div",{cls:"check "+(k?"ok":"no")},h("div",{},h("div",{},a),h("div",{cls:"t"},c)),h("div",{cls:"n"},b),h("div",{cls:"s"},k?"✓ Met":"✕ Missed"))):[h("div",{cls:"check no"},`They add up to ${z.sum.toFixed(1)}% now. Press "Make it add up to 100%".`)]),legend([["var(--mute)","Today"],["var(--s1)","This plan"]]),ps);
+  tab.replaceChildren(h("h2",{},"Today's budget against this plan"),h("p",{cls:"sub",style:"margin-bottom:8px"},"Growing channels need the closest watch"),table(["","Today","Plan","Change","Today's share","Plan share","Cost per 1,000 reached","Cost per order"],base.map((d,i)=>{const x=z.B*plan.sh[i]/100,c=(x/d.s[0]-1)*100;return[d.name,rs(d.s[0]),rs(x),(c>0?"+":"")+c.toFixed(0)+"%",pc(nowShare[i],1),pc(plan.sh[i],1),rs(M.cpr.f(d.s)),rs(M.cpo.f(d.s))]})));
+  plan.sh.forEach((p,i)=>{outs[i].textContent=pc(p,p%1?1:0)});sumEl.textContent=`Shares add up to ${z.sum.toFixed(1)}%`;sumEl.className="sub "+(okSum?"":"down")};
+ const outs=[],ins=[],set=(k)=>{const[c,s]=PRE[k];plan.cut=c;plan.sh=(s||nowShare).slice();plan.shift=0;plan.loss=0;plan.name=k;draw()};
+ const sumEl=h("span",{cls:"sub"});const sl=(l,min,max,step,val,fn,fmt,small)=>{const o=h("output",{},fmt(val)),i=h("input",{type:"range",min,max,step,value:val,"aria-label":l,oninput:e=>{const v=+e.target.value;o.textContent=fmt(v);fn(v);paint()}});return{row:h("div",{cls:"slide"},h("span",{},l),i,o,h("small",{},small||"")),o,i}};
+ left.append(h("h2",{},"Build a budget"),h("p",{cls:"sub",style:"margin-bottom:10px"},"Start from a ready-made plan, then move the sliders"),h("div",{cls:"ctl"},Object.keys(PRE).map(k=>h("button",{onclick:()=>set(k),style:k===plan.name?"border-color:var(--s1);background:var(--soft);font-weight:600":null},k))),h("hr"));
+ left.append(sl("Total budget cut",0,30,1,plan.cut,v=>plan.cut=v,v=>v+"%").row,h("hr"));
+ base.forEach((d,i)=>{const q=sl(d.name,0,45,.5,plan.sh[i],v=>plan.sh[i]=v,v=>pc(v,v%1?1:0),"today "+pc(nowShare[i],0));outs.push(q.o);ins.push(q.i);left.append(q.row)});
+ left.append(h("div",{cls:"head",style:"margin:8px 0 0"},sumEl,h("button",{onclick:()=>{const t=plan.sh.reduce((a,b)=>a+b)||1;plan.sh=plan.sh.map(p=>p/t*100);draw()}},"Make it add up to 100%")),h("hr"));
+ left.append(sl("Awareness to Sales",0,20,1,plan.shift,v=>plan.shift=v,v=>v+" pts","points moved").row,sl("If growth weakens",0,20,1,plan.loss,v=>plan.loss=v,v=>v+"%","less result").row,h("p",{cls:"note"},"\"If growth weakens\" asks: what if channels that get more money bring less for each rupee than they do today? At 2%, the 10% plan slips just under the reach target."));
+ paint();
+ const rg=N.regression;g.append(card("c6","How well spend and channel predict results","Linear regression: learns from 80% of ads, then is tested on the other 20%. Average of ten tries.",table(["Predicts","Explained on new ads","Lowest try","Highest try","Average miss per ad"],rg.map(r=>[r.predicts,pc(r["R2 test"]*100,0),pc(r.lowest*100,0),pc(r.highest*100,0),r.predicts==="Revenue"?rs(r["average miss per ad"]):inG(r["average miss per ad"],r.predicts==="Orders"?1:0)])),h("p",{cls:"note"},"Trust reach forecasts most, orders next and revenue least. The regression's own forecast for the 10% plan is 101.6% of reach and 98.1% of orders.")));
+ const sp=N.slopes.slice();g.append(card("c6","What an extra ₹1,000 in one ad brings","From the same regression",table(["","Extra people, new","Extra people, past visitors","Extra orders, new","Extra orders, past visitors"],lev.channel.map(c=>{const a=sp.find(x=>x.channel===c&&x.audience==="New people"),b=sp.find(x=>x.channel===c&&x.audience==="Past visitors");return[c,inG(a.reach),inG(b.reach),a.orders.toFixed(1),b.orders.toFixed(1)]})),h("p",{cls:"note"},"This shows a pattern in past ads. It does not prove that spending causes sales.")));
+};
+P.numbers=g=>{const ks=Object.keys(M),r=by(st.table).sort((a,b)=>b.s[0]-a.s[0]);const csv=()=>{const q=x=>`"${String(x).replace(/"/g,'""')}"`,txt=[[DIM[st.table],...ks.map(k=>M[k].l)].map(q).join(","),...r.map(d=>[q(d.name),...ks.map(k=>{const v=M[k].f(d.s);return isFinite(v)?+v.toFixed(4):""})].join(","))].join("\n");const a=h("a",{href:URL.createObjectURL(new Blob(["﻿"+txt],{type:"text/csv"})),download:`noise_${st.table}.csv`});document.body.append(a);a.click();a.remove()};
+ g.append(card("c12","Every measure, for any group","Follows the filters above",{ctl:h("div",{cls:"ctl"},sel("Rows",DIM,st.table,v=>{st.table=v;draw()}),h("button",{onclick:csv},"Download this table"))},table(["",...ks.map(k=>M[k].l)],[...r,{name:"All shown",s:total()}].map(d=>[d.name,...ks.map(k=>M[k].p(M[k].f(d.s)))]))));
+ g.append(card("c12","How to read the measures","",table(["Measure",""],[["Reach","People who saw an ad, counted per ad. The same person can be counted in many ads."],["Cost per 1,000 views (CPM)","Spend divided by views, times 1,000"],["Click rate (CTR)","Clicks divided by views"],["Engagement rate","Likes, comments and shares divided by views, on social channels only"],["Visits that stay and engage","The opposite of bounce rate: visits where the person did more than land and leave"],["Cost per order","Spend divided by orders"],["ROAS","Revenue divided by spend. It leaves out product cost, so it is not profit."]].map(r=>[r[0],{t:r[1],cls:"lft"}]))));
+};
+/* ---------- frame ---------- */
+const TABS={overview:"Overview",channels:"Channels",content:"Ad content",funnel:"Website drop-off",people:"Products and audience",waste:"Where money is wasted",planner:"Budget planner",numbers:"All numbers"};
+function frame(){$("nav").replaceChildren(...Object.entries(TABS).map(([k,l])=>h("button",{role:"tab","aria-selected":st.tab===k,onclick:()=>{st.tab=k;scrollTo(0,0);draw()}},l)));
+ const fl=$("filters");fl.style.display=st.tab==="planner"?"none":"";const mk=(lab,opts,val,on,fn)=>{const l=sel(lab,opts,val,fn);if(on)l.querySelector("select").classList.add("on");return l};
+ const mo=Object.fromEntries(MONTHS.map((m,i)=>[i,m]));fl.replaceChildren(mk("From",mo,st.from,st.from!==0,v=>{st.from=+v;if(st.to<st.from)st.to=st.from;draw()}),mk("To",mo,st.to,st.to!==5,v=>{st.to=+v;if(st.from>st.to)st.from=st.to;draw()}),
+ ...Object.keys(DIM).map(k=>{const o=new Map([["all","All"]]);const s=h("select",{"aria-label":DIM[k],cls:k in st.f?"on":"",onchange:e=>{if(e.target.value==="all")delete st.f[k];else st.f[k]=+e.target.value;draw()}},h("option",{value:"all"},"All"),lev[k].map((v,i)=>{const op=h("option",{value:i},v);if(st.f[k]===i)op.selected=true;return op}));return h("label",{},DIM[k],s)}))}
+function draw(){tipEl.style.display="none";pick();frame();$("scope").textContent=st.tab==="planner"?"The planner always uses all 60,000 ads":`${inG(cnt)} of ${inG(n)} ads shown. Practice data made for a class case, not real Noise campaigns.`;const g=h("div",{cls:"grid"});const m=$("main");if(!cnt&&st.tab!=="planner"){m.replaceChildren(h("div",{cls:"card empty"},"No ads match these filters. Some formats run only on certain channels. Clear a filter to see results."));return}m.replaceChildren(g);P[st.tab](g);try{history.replaceState(null,"","#"+st.tab)}catch(e){}}
+$("reset").onclick=()=>{st.f={};st.from=0;st.to=5;draw()};$("theme").onclick=()=>{const d=document.documentElement,k=d.dataset.theme==="dark";d.dataset.theme=k?"light":"dark";$("theme").textContent=k?"Dark mode":"Light mode"};
+if(location.hash.slice(1) in TABS)st.tab=location.hash.slice(1);let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(draw,150)});draw();
+</script>
+<style>td.lft{text-align:left;white-space:normal}</style>
+</body>
+</html>
